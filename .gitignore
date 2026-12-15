@@ -1,0 +1,25 @@
+# env
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# os / editor
+.DS_Store
+.idea/
+.vscode/
+
+# 원문과 대본, 정답지는 저장소에 올리지 않는다
+data/raw/*
+!data/raw/.gitkeep
+data/labels/*
+!data/labels/.gitkeep
+
+# 평가 실행 결과
+eval/results/
