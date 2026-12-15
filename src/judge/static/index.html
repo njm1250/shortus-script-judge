@@ -5,80 +5,94 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ShortUs 대본 품질 판정기</title>
 <style>
-  :root { --line:#e4e4e7; --muted:#71717a; --bg:#fafafa; --hold:#dc2626; --caution:#d97706; --pass:#16a34a; }
+  :root { --ink:#18181b; --sub:#52525b; --line:#d4d4d8; --bg:#f4f4f5; --hold:#b91c1c; --caution:#b45309; --pass:#15803d; }
   * { box-sizing:border-box; }
-  body { margin:0; font:15px/1.6 -apple-system, "Pretendard", "Apple SD Gothic Neo", sans-serif; color:#18181b; background:var(--bg); }
-  header { padding:16px 24px; border-bottom:1px solid var(--line); background:#fff; }
-  header h1 { margin:0; font-size:18px; }
-  header p { margin:2px 0 0; color:var(--muted); font-size:13px; }
-  main { display:grid; grid-template-columns:300px 1fr; min-height:calc(100vh - 70px); }
-  aside { border-right:1px solid var(--line); background:#fff; padding:16px; overflow-y:auto; max-height:calc(100vh - 70px); position:sticky; top:0; }
-  aside h2 { font-size:12px; color:var(--muted); margin:16px 0 6px; font-weight:600; }
-  .sample { display:block; width:100%; text-align:left; border:0; background:none; padding:6px 8px; border-radius:6px; cursor:pointer; font:inherit; font-size:13px; }
-  .sample:hover { background:#f4f4f5; }
-  .sample.on { background:#18181b; color:#fff; }
-  .sample b { font-family:ui-monospace, monospace; font-weight:600; margin-right:6px; }
-  .upload { display:block; border:1px dashed #a1a1aa; border-radius:8px; padding:10px; text-align:center; font-size:13px; cursor:pointer; color:var(--muted); }
+  body { margin:0; font:15px/1.6 -apple-system, "Pretendard", "Apple SD Gothic Neo", sans-serif; letter-spacing:-0.01em; color:var(--ink); background:var(--bg); }
+  header { padding:14px 24px; border-bottom:1px solid var(--line); background:#fff; }
+  header h1 { margin:0; font-size:15px; font-weight:700; }
+  header p { margin:0; color:var(--sub); font-size:13px; }
+  main { display:grid; grid-template-columns:288px 1fr; min-height:calc(100vh - 62px); }
+  aside { border-right:1px solid var(--line); background:#fff; padding:16px; overflow-y:auto; max-height:calc(100vh - 62px); position:sticky; top:0; }
+  aside h2 { font-size:13px; color:var(--sub); margin:20px 0 4px; font-weight:600; }
+  .sample { display:block; width:100%; text-align:left; border:0; background:none; padding:6px 8px; border-radius:6px; cursor:pointer; font:inherit; font-size:13px; color:inherit; }
+  .sample:hover { background:var(--bg); }
+  .sample.on { background:var(--ink); color:#fff; }
+  .sample b { font-family:ui-monospace, monospace; margin-right:6px; }
+  .upload { display:block; border:1px dashed #71717a; border-radius:8px; padding:10px; text-align:center; font-size:13px; cursor:pointer; }
   .upload input { display:none; }
-  section.view { padding:24px; max-width:980px; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:16px; }
-  .card h3 { margin:0 0 10px; font-size:14px; }
-  .muted { color:var(--muted); font-size:13px; }
-  details summary { cursor:pointer; color:var(--muted); font-size:13px; }
-  .body { white-space:pre-wrap; font-size:13px; max-height:320px; overflow-y:auto; margin-top:8px; }
-  .sec { display:flex; gap:10px; padding:8px 0; border-top:1px solid var(--line); }
-  .sec:first-of-type { border-top:0; }
-  .sec .no { font-family:ui-monospace, monospace; color:var(--muted); width:22px; flex:none; }
-  .sec .t { flex:1; }
-  .sec .s { color:var(--muted); font-size:12px; flex:none; }
-  .sec.flag-hold { background:#fef2f2; } .sec.flag-caution { background:#fffbeb; }
-  button.run { background:#18181b; color:#fff; border:0; border-radius:8px; padding:10px 18px; font:inherit; cursor:pointer; }
+  .hint { font-size:13px; color:var(--sub); margin:6px 0 0; }
+  .view { padding:24px; max-width:900px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:14px; }
+  h3 { margin:0 0 12px; font-size:15px; font-weight:700; }
+  h3 small, h4 small { font-weight:400; color:var(--sub); font-size:13px; margin-left:6px; }
+  h4 { margin:18px 0 6px; font-size:13px; font-weight:700; color:var(--sub); }
+  .sub { color:var(--sub); font-size:13px; }
+  details summary { cursor:pointer; color:var(--sub); font-size:13px; }
+  .body { white-space:pre-wrap; font-size:13px; max-height:300px; overflow-y:auto; margin-top:8px; }
+  .row { display:grid; gap:12px; padding:9px 0; border-top:1px solid var(--line); align-items:start; }
+  .row:first-of-type { border-top:0; }
+  .sec { grid-template-columns:24px 1fr 48px; }
+  .sec .s { text-align:right; }
+  .sec.hold .t { background:#fee2e2; } .sec.caution .t { background:#fef3c7; }
+  .no { font-family:ui-monospace, monospace; color:var(--sub); font-size:13px; }
+  button.run { background:var(--ink); color:#fff; border:0; border-radius:8px; padding:10px 20px; font:inherit; font-weight:600; cursor:pointer; }
   button.run:disabled { opacity:.5; cursor:default; }
-  .verdict { display:flex; align-items:center; gap:12px; }
-  .badge { font-weight:700; padding:4px 12px; border-radius:999px; color:#fff; font-size:14px; }
+  .verdict { display:flex; align-items:center; gap:14px; }
+  .badge { font-weight:700; font-size:22px; padding:4px 18px; border-radius:8px; color:#fff; flex:none; }
   .badge.hold { background:var(--hold); } .badge.caution { background:var(--caution); } .badge.pass { background:var(--pass); }
-  .finding { border-left:3px solid var(--caution); padding:6px 12px; margin:10px 0; }
-  .finding.hold { border-color:var(--hold); }
-  .q { font-size:13px; margin:4px 0; }
-  .q span { color:var(--muted); display:inline-block; width:40px; }
-  .scores { display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; }
-  .score b { font-size:22px; } .score small { color:var(--muted); }
-  .bar { height:6px; background:#f4f4f5; border-radius:3px; margin-top:4px; }
-  .bar i { display:block; height:100%; background:#18181b; border-radius:3px; }
-  table { border-collapse:collapse; font-size:12px; width:100%; }
-  td, th { text-align:left; padding:4px 6px; border-top:1px solid var(--line); }
+  .tag { display:inline-block; font-size:13px; font-weight:600; padding:0 8px; border-radius:4px; border:1px solid currentColor; white-space:nowrap; }
+  .tag.ok { color:var(--pass); } .tag.warn { color:var(--caution); } .tag.bad { color:var(--hold); } .tag.info { color:var(--sub); }
+  .finding { border-top:1px solid var(--line); margin-top:14px; padding-top:12px; }
+  .pair { display:grid; grid-template-columns:44px 1fr; gap:4px 10px; margin:6px 0; }
+  .pair dt { color:var(--sub); font-size:13px; } .pair dd { margin:0; }
+  .step { grid-template-columns:150px 1fr auto; }
+  .step .what { color:var(--sub); font-size:13px; }
+  .axes { display:grid; grid-template-columns:repeat(3, 1fr); gap:0; border:1px solid var(--line); border-radius:8px; }
+  .axis { padding:12px 14px; border-left:1px solid var(--line); }
+  .axis:first-child { border-left:0; }
+  .axis .q { color:var(--sub); font-size:13px; }
+  .axis .n { font-size:22px; font-weight:700; } .axis .n small { font-size:13px; font-weight:400; color:var(--sub); }
+  .axis ul { list-style:none; margin:8px 0 0; padding:0; font-size:13px; }
+  .axis li { display:flex; justify-content:space-between; gap:8px; padding:3px 0; border-top:1px solid var(--line); }
+  .axis li b { font-weight:600; }
+  .role { grid-template-columns:24px 1fr 76px 1.2fr; font-size:13px; }
   .err { color:var(--hold); }
-  @media (max-width:760px) { main { grid-template-columns:1fr; } aside { position:static; max-height:none; } }
+  @media (max-width:760px) { main { grid-template-columns:1fr; } aside { position:static; max-height:none; } .axes { grid-template-columns:1fr; } .axis { border-left:0; border-top:1px solid var(--line); } .step, .role { grid-template-columns:1fr; gap:2px; } }
 </style>
 </head>
 <body>
 <header>
   <h1>ShortUs 대본 품질 판정기</h1>
-  <p>렌더링 전에 대본을 원문과 대조해 판정(통과·주의·보류)하고, 시청 경험을 0~5점으로 진단합니다. 보류는 원문 충실성만으로 정합니다. 재미 점수는 영상을 막지 않고, 훅이 약속한 답이 본문에 전혀 없을 때(보상 0점)만 주의로 올립니다.</p>
+  <p>렌더링 전에 대본을 원문과 대조해 통과 · 주의 · 보류로 판정합니다.</p>
 </header>
 <main>
   <aside>
     <label class="upload">JSON 파일 올리기<input type="file" id="file" accept=".json,application/json"></label>
-    <p class="muted" style="font-size:12px">형식: <code>{"source": {"title", "body"}, "sections": [{"text"}]}</code> 또는 수집 raw 형식</p>
+    <p class="hint"><code>{"source": {"title", "body"}, "sections": [{"text"}]}</code></p>
     <div id="list"></div>
   </aside>
-  <section class="view" id="view"><p class="muted">왼쪽에서 샘플을 고르거나 JSON을 올리세요.</p></section>
+  <section class="view" id="view"><p class="sub">왼쪽에서 대본을 고르거나 JSON 파일을 올리세요.</p></section>
 </main>
 <script>
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const VERDICT = { pass: "통과", caution: "주의", hold: "보류" };
 const KIND = { number: "수치의 뜻", subject: "주체·대상", conclusion: "결론" };
-const AXIS = { intake: ["유입", "왜 봐야 하지?"], retention: ["유지", "그래서 다음은?"], reward: ["보상", "보고 나서 얻은 건?"] };
-const SPLIT = { dev: "개발용 (설계 중 본 원문)", eval: "평가용 (설계 중 안 본 원문)", "": "기타" };
+const TYPE = { news: "뉴스", blog: "블로그", community: "커뮤니티 글", product: "제품 소개" };
+const REASON = { clear: ["분명함", 2], weak: ["약함", 1], none: ["없음", 0] };
+const SPEC = { specific: ["구체적", 2], vague: ["막연함", 1], none: ["없음", 0] };
+const FULFILLED = { full: ["전부 받음", 3], mostly: ["대부분 받음", 2], partial: ["일부만 받음", 1], none: ["못 받음", 0] };
+const ROLE = { new_info: "새 정보", explains: "의미 설명", advances: "이야기 진행", aids_understanding: "이해 보조", none: "기여 없음" };
+const CALL = { faithfulness: ["원문 대조", "원문 전체와 대본 전체를 대조합니다."], hook: ["첫 문장 판단", "대본의 첫 섹션만 봅니다."], experience: ["전체 시청 판단", "첫 문장의 기대와 대본 전체를 봅니다. 원문은 주지 않습니다."] };
+const byCount = n => n === 0 ? 2 : n === 1 ? 1 : 0;
 let current = null;
 
 async function loadList() {
   const items = await (await fetch("/api/samples")).json();
   const groups = {};
-  items.forEach(it => (groups[it.split] ??= []).push(it));
-  $("#list").innerHTML = ["dev", "eval", ""].filter(k => groups[k]).map(k =>
-    `<h2>${SPLIT[k]} · ${groups[k].length}</h2>` + groups[k].map(it =>
+  items.forEach(it => (groups[it.type] ??= []).push(it));
+  $("#list").innerHTML = Object.keys(groups).sort((a, b) => Object.keys(TYPE).indexOf(a) - Object.keys(TYPE).indexOf(b)).map(k =>
+    `<h2>${TYPE[k] || "기타"} ${groups[k].length}개</h2>` + groups[k].map(it =>
       `<button class="sample" data-id="${esc(it.id)}"><b>${esc(it.id)}</b>${esc(it.title)}</button>`).join("")
   ).join("");
   $("#list").onclick = e => { const b = e.target.closest(".sample"); if (b) pickSample(b.dataset.id); };
@@ -99,79 +113,115 @@ $("#file").onchange = async e => {
     const sections = raw.script ? raw.script.sections : raw.sections;
     current = { req: { input: raw }, inp: { id: raw.id || f.name, source: raw.source, sections } };
     render();
-  } catch (err) { $("#view").innerHTML = `<p class="err">JSON을 읽지 못했습니다: ${esc(err.message)}</p>`; }
+  } catch (err) { $("#view").innerHTML = `<p class="err">JSON 형식이 맞지 않습니다. ${esc(err.message)}</p>`; }
   e.target.value = "";
 };
 
-function render(result) {
+function render(r) {
   const { inp } = current;
   const flags = {};
-  (result?.findings || []).forEach(f => { if (flags[f.section] !== "hold") flags[f.section] = f.level; });
-  const secs = result?.length.section_seconds || inp.sections.map(s => Math.round(s.text.length / 7 * 10) / 10);
+  (r?.findings || []).forEach(f => { if (flags[f.section] !== "hold") flags[f.section] = f.level; });
+  const secs = r?.length.section_seconds || inp.sections.map(s => Math.round(s.text.length / 7 * 10) / 10);
   $("#view").innerHTML = `
+    ${r ? verdictCard(r) : ""}
     <div class="card">
-      <h3>원문 · ${esc(inp.id || "")}</h3>
-      <div><b>${esc(inp.source.title)}</b></div>
-      <details><summary>본문 보기 (${inp.source.body.length}자)</summary><div class="body">${esc(inp.source.body)}</div></details>
+      <h3>대본 <small>${inp.sections.length}개 섹션 · ${esc(inp.id || "")}</small></h3>
+      ${inp.sections.map((s, i) => `<div class="row sec ${flags[i + 1] || ""}">
+        <span class="no">${i + 1}</span><span class="t">${esc(s.text)}</span><span class="sub s">${secs[i]}초</span></div>`).join("")}
+      <h4>원문</h4>
+      <div>${esc(inp.source.title)}</div>
+      <details><summary>본문 ${inp.source.body.length}자</summary><div class="body">${esc(inp.source.body)}</div></details>
     </div>
-    <div class="card">
-      <h3>대본 · ${inp.sections.length}섹션</h3>
-      ${inp.sections.map((s, i) => `<div class="sec ${flags[i + 1] ? "flag-" + flags[i + 1] : ""}">
-        <span class="no">${i + 1}</span><span class="t">${esc(s.text)}</span><span class="s">${secs[i]}초</span></div>`).join("")}
-    </div>
-    <p><button class="run" id="run">판정하기</button> <span class="muted" id="status"></span></p>
-    <div id="result">${result ? resultHtml(result) : ""}</div>`;
-  $("#run").onclick = run;
+    ${r ? stepsCard(r) + funCard(r, inp) : `<p><button class="run" id="run">판정하기</button> <span class="sub" id="status"></span></p>`}`;
+  if (!r) $("#run").onclick = run;
 }
 
 async function run() {
   $("#run").disabled = true;
-  $("#status").textContent = "판정 중… (LLM 3회 호출, 10~20초)";
+  $("#status").textContent = "판정 중입니다. 10~20초 걸립니다.";
   try {
     const res = await fetch("/api/judge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(current.req) });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || res.status);
     render(data);
+    window.scrollTo({ top: 0 });
   } catch (err) {
     $("#status").innerHTML = `<span class="err">${esc(err.message)}</span>`;
     $("#run").disabled = false;
   }
 }
 
-function resultHtml(r) {
-  const f = r.findings.map(x => `<div class="finding ${x.level}">
-      <div><b>${x.section}번 섹션 · ${KIND[x.kind]}</b> <span class="muted">→ ${VERDICT[x.level]}${x.source_quote_found ? "" : " (원문 근거 인용을 찾지 못함)"}</span></div>
-      <div class="q"><span>대본</span>${esc(x.script_quote)}</div>
-      <div class="q"><span>원문</span>${esc(x.source_quote)}</div>
-      <div class="q muted">${esc(x.explanation)}</div></div>`).join("");
-  const scores = r.scores ? `<div class="scores">${Object.entries(AXIS).map(([k, [name, q]]) =>
-      `<div class="score"><div>${name} <small>${q}</small></div><b>${r.scores[k]}</b><small> / 5</small>
-       <div class="bar"><i style="width:${r.scores[k] * 20}%"></i></div></div>`).join("")}</div>
-      ${r.diagnosis ? `<p style="margin:14px 0 0"><b>진단 (${AXIS[r.diagnosis.axis][0]})</b> ${esc(r.diagnosis.message)}</p>` : `<p class="muted" style="margin:14px 0 0">진단할 만큼 낮은 축이 없습니다.</p>`}
-      ${r.fun_detail ? `<details style="margin-top:10px"><summary>점수 근거</summary>${funDetail(r.fun_detail)}</details>` : ""}`
-    : `<p class="muted">재미 점수를 계산하지 못했습니다(호출 실패). 판정에는 영향이 없습니다.</p>`;
-  const tok = r.calls.reduce((a, c) => a + c.input_tokens + c.output_tokens + c.thought_tokens, 0);
-  return `
-    <div class="card"><div class="verdict"><span class="badge ${r.verdict}">${VERDICT[r.verdict]}</span><span>${esc(r.reason)}</span></div>${f}</div>
-    <div class="card"><h3>재미 점수 <span class="muted">(보상 0점일 때만 주의)</span></h3>${scores}</div>
-    <div class="card"><h3>길이 <span class="muted">(표시만)</span></h3>
-      예상 ${r.length.seconds}초 <span class="muted">· 공백 포함 글자 수 ÷ 7, 배속 1.1 기준 · 목표 30~45초</span>
-      ${r.length.note ? `<div class="muted">${esc(r.length.note)}</div>` : ""}</div>
-    <div class="card"><h3>호출 기록</h3>
-      <table><tr><th>단계</th><th>모델</th><th>지연</th><th>입력</th><th>출력</th><th>생각</th><th>상태</th></tr>
-      ${r.calls.map(c => `<tr><td>${c.name}</td><td>${c.model}</td><td>${(c.latency_ms / 1000).toFixed(1)}초</td><td>${c.input_tokens}</td><td>${c.output_tokens}</td><td>${c.thought_tokens}</td><td>${c.ok ? "성공" : esc(c.error)}</td></tr>`).join("")}
-      </table><p class="muted">전체 ${(r.latency_ms / 1000).toFixed(1)}초 · 토큰 ${tok}${r.dropped.length ? ` · 인용이 대본에 없어 버린 항목 ${r.dropped.length}개` : ""}</p></div>`;
+function verdictCard(r) {
+  const findings = r.findings.map(x => `<div class="finding">
+      <span class="tag ${x.level === "hold" ? "bad" : "warn"}">${VERDICT[x.level]} 근거</span>
+      <b>${x.section}번 섹션</b> <span class="sub">${KIND[x.kind]}이 원문과 다름</span>
+      <dl class="pair"><dt>대본</dt><dd>${esc(x.script_quote)}</dd><dt>원문</dt><dd>${esc(x.source_quote)}${x.source_quote_found ? "" : ` <span class="tag warn">원문에서 못 찾음</span>`}</dd></dl>
+      <div class="sub">${esc(x.explanation)}</div></div>`).join("");
+  return `<div class="card"><div class="verdict"><span class="badge ${r.verdict}">${VERDICT[r.verdict]}</span><span>${esc(r.reason)}</span></div>${findings}</div>`;
 }
 
-function funDetail(d) {
-  const h = d.hook, e = d.experience;
-  const label = { new_info: "새 정보", explains: "의미 설명", advances: "이야기 진행", aids_understanding: "이해 보조", none: "기여 없음" };
-  return `<div class="muted" style="margin-top:8px">
-    <p><b>첫 섹션을 듣고 품은 기대</b>: ${esc(h.expectation)}<br>볼 이유 ${h.reason} · 구체성 ${h.specificity} · 빈 도입 ${h.empty_intro ? "있음" : "없음"} · ${esc(h.note)}</p>
-    <p><b>섹션별 역할</b><br>${e.sections.map(s => `${s.section}번 ${label[s.contribution]}: ${esc(s.lost_if_deleted)}`).join("<br>")}</p>
-    ${e.flow_breaks.length ? `<p><b>흐름 끊김</b><br>${e.flow_breaks.map(b => `${b.section}번 "${esc(b.quote)}" ${esc(b.why)}`).join("<br>")}</p>` : ""}
-    ${e.blockers.length ? `<p><b>이해 방해</b><br>${e.blockers.map(b => `${b.section}번 "${esc(b.quote)}" ${esc(b.why)}`).join("<br>")}</p>` : ""}
-    <p><b>보상</b>: ${e.reward.fulfilled} · ${e.reward.concreteness}<br>얻은 것: ${esc(e.reward.got)}${e.reward.missing ? `<br>못 받은 것: ${esc(e.reward.missing)}` : ""}</p></div>`;
+function ruleText(r) {
+  if (r.verdict === "hold") return "원문과 뜻이 다른 곳이 있고 근거 인용이 원문에 있음 → 보류";
+  if (r.faith_verdict === "caution") return "왜곡이 의심되지만 확정할 근거가 부족함 → 주의";
+  if (r.verdict === "caution") return "원문 대조는 통과, 보상 0점 → 주의";
+  return r.scores ? `원문 대조에서 지적 없음, 보상 ${r.scores.reward}점 → 통과` : "원문 대조에서 지적 없음 → 통과";
+}
+
+function stepsCard(r) {
+  const n = r.findings.length, miss = r.findings.filter(f => !f.source_quote_found).length, drop = r.dropped.length;
+  const quote = n + drop === 0 ? ["확인할 인용 없음", "info"]
+    : [`인용 ${n + drop}건 중 ${n - miss}건 확인` + (miss ? `, ${miss}건은 원문에서 못 찾음` : "") + (drop ? `, ${drop}건은 대본에 없어 제외` : ""), miss || drop ? "warn" : "ok"];
+  const code = [
+    ["길이 환산", `예상 ${r.length.seconds}초 (목표 30~45초). 판정에는 쓰지 않습니다.`, r.length.in_range ? ["범위 안", "ok"] : ["범위 밖", "info"]],
+    ["인용 확인", "LLM이 근거로 댄 대본·원문 인용이 실제로 있는지 글자 단위로 대조합니다.", quote],
+    ["판정 규칙", ruleText(r), [VERDICT[r.verdict], r.verdict === "pass" ? "ok" : r.verdict === "hold" ? "bad" : "warn"]],
+  ];
+  const result = c => {
+    if (!c.ok) return ["실패", "bad"];
+    if (c.name === "faithfulness") return n + drop ? [`왜곡 ${n + drop}건`, "warn"] : ["왜곡 없음", "ok"];
+    if (!r.scores) return ["완료", "info"];
+    return c.name === "hook" ? [`유입 ${r.scores.intake}점`, "info"] : [`유지 ${r.scores.retention}점 · 보상 ${r.scores.reward}점`, "info"];
+  };
+  const order = ["faithfulness", "hook", "experience"];
+  const calls = [...r.calls].sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
+  const tok = r.calls.reduce((a, c) => a + c.input_tokens + c.output_tokens + c.thought_tokens, 0);
+  const row = (name, what, [label, kind]) => `<div class="row step"><b>${name}</b><span class="what">${what}</span><span class="tag ${kind}">${label}</span></div>`;
+  return `<div class="card"><h3>판정 과정</h3>
+    <h4 style="margin-top:0">코드 검사</h4>${code.map(c => row(...c)).join("")}
+    <h4>LLM 판단 <small>${r.calls[0]?.model || ""} · 전체 ${(r.latency_ms / 1000).toFixed(1)}초 · ${tok.toLocaleString()} 토큰</small></h4>
+    ${calls.map((c, i) => row(`${i + 1}. ${CALL[c.name][0]}`, `${CALL[c.name][1]} ${(c.latency_ms / 1000).toFixed(1)}초`, result(c))).join("")}
+  </div>`;
+}
+
+function funCard(r, inp) {
+  if (!r.scores) return `<div class="card"><h3>재미 점수</h3><p class="sub">LLM 호출이 실패해 점수를 계산하지 못했습니다.</p></div>`;
+  const h = r.fun_detail.hook, e = r.fun_detail.experience;
+  const reason = REASON[h.reason], spec = SPEC[h.specificity], ful = FULFILLED[e.reward.fulfilled], conc = SPEC[e.reward.concreteness];
+  const idle = e.sections.filter(x => x.contribution === "none").length;
+  const li = (name, value, got, max) => `<li><span>${name} <b>${value}</b></span><span>${got}/${max}</span></li>`;
+  const axis = (name, q, score, items) => `<div class="axis"><div><b>${name}</b> <span class="q">${q}</span></div>
+    <div class="n">${score}<small> / 5</small></div><ul>${items.join("")}</ul></div>`;
+  const axes = `<div class="axes">
+    ${axis("유입", "왜 봐야 하지?", r.scores.intake, [li("볼 이유", reason[0], reason[1], 2), li("구체성", spec[0], Math.min(spec[1], reason[1]), 2), li("빈 도입", h.empty_intro ? "있음" : "없음", h.empty_intro ? 0 : 1, 1)])}
+    ${axis("유지", "그래서 다음은?", r.scores.retention, [li("기여 없는 섹션", idle + "개", byCount(idle), 2), li("흐름 끊김", e.flow_breaks.length + "곳", byCount(e.flow_breaks.length), 2), li("이해 방해", e.blockers.length + "곳", e.blockers.length ? 0 : 1, 1)])}
+    ${axis("보상", "보고 나서 얻은 건?", r.scores.reward, [li("기대한 답", ful[0], ful[1], 3), li("답의 구체성", conc[0], conc[1], 2)])}
+  </div>`;
+  const issues = [...e.flow_breaks.map(b => [b.section, "흐름 끊김", b.quote, b.why]), ...e.blockers.map(b => [b.section, "이해 방해", b.quote, b.why])];
+  return `<div class="card"><h3>재미 점수 <small>영상을 막지 않습니다. 보상이 0점일 때만 주의로 올립니다.</small></h3>
+    ${axes}
+    ${r.diagnosis && r.diagnosis.axis !== "reward" ? `<p style="margin:12px 0 0"><span class="tag warn">진단</span> ${esc(r.diagnosis.message)}</p>` : ""}
+    <h4>첫 문장이 만든 기대와 본문이 준 답 <small>보상 점수의 근거</small></h4>
+    <dl class="pair" style="grid-template-columns:92px 1fr">
+      <dt>기대</dt><dd>${esc(h.expectation)}</dd>
+      <dt>받은 답</dt><dd>${esc(e.reward.got) || "없음"}</dd>
+      <dt>못 받은 답</dt><dd>${esc(e.reward.missing) || "없음"}</dd>
+      <dt>첫 문장 평가</dt><dd class="sub">${esc(h.note)}</dd>
+    </dl>
+    <h4>섹션을 지우면 잃는 것 <small>유지 점수의 근거</small></h4>
+    ${e.sections.map(x => `<div class="row role"><span class="no">${x.section}</span><span>${esc(inp.sections[x.section - 1]?.text)}</span>
+      <span><span class="tag ${x.contribution === "none" ? "warn" : "info"}">${ROLE[x.contribution]}</span></span><span class="sub">${esc(x.lost_if_deleted)}</span></div>`).join("")}
+    ${issues.map(([sec, kind, quote, why]) => `<div class="row role"><span class="no">${sec}</span><span>${esc(quote)}</span><span><span class="tag warn">${kind}</span></span><span class="sub">${esc(why)}</span></div>`).join("")}
+  </div>`;
 }
 
 loadList();
