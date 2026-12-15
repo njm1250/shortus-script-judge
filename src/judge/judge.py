@@ -2,7 +2,7 @@
 
 길이 환산 → ①충실성 ∥ ②훅 기대 → ③시청 경험 → 인용 확인 → 판정·점수·진단.
 보류는 ①만으로 정한다. ②③의 재미 점수는 영상을 막지 않는다.
-단, 보상이 0점이면(훅이 약속한 답이 본문에 전혀 없으면) 통과를 주의로 올린다.
+단, 재미 축 하나가 바닥이면(볼 이유 없음, 답 없음 등) 통과를 주의로 올린다.
 
 ②는 첫 섹션만 본다. ②③을 한 번에 부르면 모델이 본문을 본 뒤 '첫 문장을 듣고 품은 기대'를
 본문에 맞춰 적어서, 훅의 약속을 본문이 지켰는지 확인할 수 없게 된다.
@@ -179,7 +179,20 @@ def _score(hook: HookOut, exp: ExperienceOut, inp: JudgeInput) -> tuple[Scores, 
 
 
 DIAGNOSE_AT = 2
-REWARD_CAUTION = "첫 문장이 꺼낸 질문에 답이 없습니다."
+
+
+def _floor_reason(scores: Scores) -> str | None:
+    """재미 축이 바닥이면 통과를 주의로 올린다. 약한 정도는 점수와 진단으로만 알린다.
+
+    유입 1점 이하는 볼 이유가 '없음'일 때만 나온다. 유지는 실행마다 1~2점씩 달라져서 0점으로 좁게 잡는다.
+    """
+    if scores.reward == 0:
+        return "첫 문장이 꺼낸 질문에 답이 없습니다."
+    if scores.intake <= 1:
+        return "첫 문장에 볼 이유가 없습니다."
+    if scores.retention == 0:
+        return "섹션 대부분이 첫 문장과 이어지지 않습니다."
+    return None
 
 
 def _diagnose(scores: Scores, hook: HookOut, exp: ExperienceOut, secs: list[float]) -> Diagnosis | None:
@@ -278,8 +291,10 @@ def judge(inp: JudgeInput) -> JudgeResult:
         fun_detail = {"hook": hook.model_dump(), "experience": exp.model_dump()}
 
     faith_verdict = verdict
-    if verdict == Verdict.PASS and scores and scores.reward == 0:
-        verdict, reason = Verdict.CAUTION, REWARD_CAUTION
+    if verdict == Verdict.PASS and scores:
+        floor = _floor_reason(scores)
+        if floor:
+            verdict, reason = Verdict.CAUTION, floor
 
     return JudgeResult(
         id=inp.id,

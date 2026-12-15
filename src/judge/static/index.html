@@ -163,7 +163,7 @@ function verdictCard(r) {
 function ruleText(r) {
   if (r.verdict === "hold") return "뜻이 다르고 근거 확인됨 → 보류";
   if (r.faith_verdict === "caution") return "뜻이 다를 수 있음 → 주의";
-  if (r.verdict === "caution") return "보상 0점 → 주의";
+  if (r.verdict === "caution") { const s = r.scores; return (s.reward === 0 ? "보상 0점" : s.intake <= 1 ? `유입 ${s.intake}점` : "유지 0점") + " → 주의"; }
   return "지적 없음 → 통과";
 }
 
@@ -185,11 +185,13 @@ function stepsCard(r) {
   const order = ["faithfulness", "hook", "experience"];
   const calls = [...r.calls].sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
   const tok = r.calls.reduce((a, c) => a + c.input_tokens + c.output_tokens + c.thought_tokens, 0);
+  const usd = r.calls.reduce((a, c) => a + (c.cost_usd || 0), 0);
+  const won = u => (u * 1400).toFixed(1) + "원";
   const row = (name, what, [label, kind]) => `<div class="row step"><b>${name}</b><span class="what">${what}</span><span class="tag ${kind}">${label}</span></div>`;
   return `<div class="card"><h3>판정 과정</h3>
     <h4 style="margin-top:0">코드 검사</h4>${code.map(c => row(...c)).join("")}
-    <h4>LLM 판단 <small>${r.calls[0]?.model || ""} · ${(r.latency_ms / 1000).toFixed(1)}초 · ${tok.toLocaleString()} 토큰</small></h4>
-    ${calls.map((c, i) => row(`${i + 1}. ${CALL[c.name][0]}`, `${CALL[c.name][1]} · ${(c.latency_ms / 1000).toFixed(1)}초`, result(c))).join("")}
+    <h4>LLM 판단 <small>${r.calls[0]?.model || ""} · ${(r.latency_ms / 1000).toFixed(1)}초 · ${tok.toLocaleString()} 토큰 · $${usd.toFixed(4)} (${won(usd)})</small></h4>
+    ${calls.map((c, i) => row(`${i + 1}. ${CALL[c.name][0]}`, `${CALL[c.name][1]} · ${(c.latency_ms / 1000).toFixed(1)}초 · ${won(c.cost_usd || 0)}`, result(c))).join("")}
   </div>`;
 }
 
@@ -207,7 +209,7 @@ function funCard(r, inp) {
     ${axis("보상", "보고 나서 얻은 건?", r.scores.reward, [li("기대한 답", ful[0], ful[1], 3), li("답의 구체성", conc[0], conc[1], 2)])}
   </div>`;
   const issues = [...e.flow_breaks.map(b => [b.section, "흐름 끊김", b.quote, b.why]), ...e.blockers.map(b => [b.section, "이해 방해", b.quote, b.why])];
-  return `<div class="card"><h3>재미 점수 <small>보상 0점이면 주의</small></h3>
+  return `<div class="card"><h3>재미 점수 <small>축이 바닥이면 주의</small></h3>
     ${axes}
     ${r.diagnosis && r.diagnosis.axis !== "reward" ? `<p style="margin:12px 0 0"><span class="tag warn">진단</span> ${esc(r.diagnosis.message)}</p>` : ""}
     <h4>유입 근거</h4>

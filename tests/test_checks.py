@@ -2,7 +2,7 @@ import judge.judge as judge_module
 from judge.checks import check_length, estimate_seconds, quote_found
 from judge.judge import ExperienceOut, FaithOut, HookOut, RawFinding, _check_findings, _decide, _score
 from judge.llm import to_gemini_schema
-from judge.schema import CallLog, JudgeInput, Verdict
+from judge.schema import CallLog, JudgeInput, Scores, Verdict
 
 
 def _inp(*texts, title="", body="원문"):
@@ -148,6 +148,14 @@ def test_reward_zero_turns_pass_into_caution(monkeypatch):
     assert (r.faith_verdict, r.verdict) == (Verdict.PASS, Verdict.CAUTION)
     monkeypatch.setattr(judge_module, "call_json", _fake_llm("partial"))
     assert judge_module.judge(inp).verdict == Verdict.PASS
+
+
+def test_floor_rule_per_axis():
+    floor = judge_module._floor_reason
+    assert floor(Scores(intake=5, retention=5, reward=0))
+    assert floor(Scores(intake=1, retention=5, reward=5))
+    assert floor(Scores(intake=5, retention=0, reward=5))
+    assert floor(Scores(intake=2, retention=1, reward=1)) is None
 
 
 def test_reward_zero_does_not_lower_hold(monkeypatch):

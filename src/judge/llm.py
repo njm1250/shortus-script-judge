@@ -13,6 +13,8 @@ from .schema import CallLog
 
 BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 DEFAULT_MODEL = "gemini-3.8-flash"
+# 백만 토큰당 달러 (입력, 출력). 출력에는 생각 토큰이 포함된다. 2026-12 기준
+PRICE = {"gemini-3.8-flash": (0.75, 3.75), "gemini-3.1-flash-lite": (0.25, 1.50)}
 
 
 class LLMError(Exception):
@@ -95,7 +97,11 @@ def call_json[T: BaseModel](
 
 
 def _log(name, model, ok, attempts, started, usage, error=None) -> CallLog:
+    tok_in = usage.get("promptTokenCount", 0)
+    tok_out = usage.get("candidatesTokenCount", 0) + usage.get("thoughtsTokenCount", 0)
+    price_in, price_out = PRICE.get(model, (0.0, 0.0))
     return CallLog(
+        cost_usd=(tok_in * price_in + tok_out * price_out) / 1_000_000,
         name=name,
         model=model,
         ok=ok,
