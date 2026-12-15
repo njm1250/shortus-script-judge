@@ -41,7 +41,7 @@ class JudgeInput(BaseModel):
 
 class Verdict(StrEnum):
     PASS = "pass"
-    REVIEW = "review"
+    CAUTION = "caution"
     HOLD = "hold"
 
 
@@ -56,7 +56,7 @@ class Finding(BaseModel):
     source_quote: str
     explanation: str
     source_quote_found: bool = False
-    level: Verdict = Verdict.REVIEW
+    level: Verdict = Verdict.CAUTION
 
 
 class Length(BaseModel):
@@ -93,6 +93,7 @@ class CallLog(BaseModel):
 class JudgeResult(BaseModel):
     id: str | None = None
     verdict: Verdict
+    faith_verdict: Verdict | None = None
     reason: str
     findings: list[Finding]
     length: Length

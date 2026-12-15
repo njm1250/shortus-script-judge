@@ -1,7 +1,8 @@
+import judge.judge as judge_module
 from judge.checks import check_length, estimate_seconds, quote_found
 from judge.judge import ExperienceOut, FaithOut, HookOut, RawFinding, _check_findings, _decide, _score
 from judge.llm import to_gemini_schema
-from judge.schema import JudgeInput, Verdict
+from judge.schema import CallLog, JudgeInput, Verdict
 
 
 def _inp(*texts, title="", body="원문"):
@@ -74,13 +75,13 @@ def test_verdict_from_findings():
     inp = _inp("매달 300만 원씩 갚겠다고 했죠.", body="300만원 다달이 갚아 가겠다고 하네요.")
     assert _decide(_check_findings([], inp)[0])[0] == Verdict.PASS
     assert _decide(_check_findings([_finding("fatal")], inp)[0])[0] == Verdict.HOLD
-    assert _decide(_check_findings([_finding("unclear")], inp)[0])[0] == Verdict.REVIEW
+    assert _decide(_check_findings([_finding("unclear")], inp)[0])[0] == Verdict.CAUTION
 
 
-def test_fatal_without_source_evidence_is_review():
+def test_fatal_without_source_evidence_is_caution():
     inp = _inp("매달 300만 원씩 갚겠다고 했죠.", body="300만원 다달이 갚아 가겠다고 하네요.")
     kept, _ = _check_findings([_finding("fatal", source_quote="원문에 없는 문장을 지어냄")], inp)
-    assert _decide(kept)[0] == Verdict.REVIEW
+    assert _decide(kept)[0] == Verdict.CAUTION
 
 
 def test_finding_not_in_script_is_dropped():
@@ -114,3 +115,43 @@ def test_specificity_counts_only_up_to_reason():
     assert _intake("weak", "specific") == _intake("weak", "vague") == 3
     assert _intake("none", "specific") == 1
     assert _intake("none", "specific", empty_intro=True) == 0
+
+
+def _fake_llm(fulfilled, findings=()):
+    def call(name, system, user, out):
+        data = {
+            "faithfulness": {"findings": list(findings)},
+            "hook": {
+                "expectation": "q",
+                "reason": "clear",
+                "specificity": "specific",
+                "empty_intro": False,
+                "note": "",
+            },
+            "experience": {
+                "sections": [],
+                "flow_breaks": [],
+                "blockers": [],
+                "reward": {"fulfilled": fulfilled, "concreteness": "none", "got": "", "missing": "답이 없음"},
+            },
+        }[name]
+        log = CallLog(name=name, model="fake", ok=True, attempts=1, latency_ms=0)
+        return out.model_validate(data), log
+
+    return call
+
+
+def test_reward_zero_turns_pass_into_caution(monkeypatch):
+    inp = _inp("만두를 영어로 뭐라고 할까요?", "앱을 써 보세요.")
+    monkeypatch.setattr(judge_module, "call_json", _fake_llm("none"))
+    r = judge_module.judge(inp)
+    assert (r.faith_verdict, r.verdict) == (Verdict.PASS, Verdict.CAUTION)
+    monkeypatch.setattr(judge_module, "call_json", _fake_llm("partial"))
+    assert judge_module.judge(inp).verdict == Verdict.PASS
+
+
+def test_reward_zero_does_not_lower_hold(monkeypatch):
+    inp = _inp("매달 300만 원씩 갚겠다고 했죠.", body="300만원 다달이 갚아 가겠다고 하네요.")
+    finding = _finding("fatal").model_dump()
+    monkeypatch.setattr(judge_module, "call_json", _fake_llm("none", [finding]))
+    assert judge_module.judge(inp).verdict == Verdict.HOLD

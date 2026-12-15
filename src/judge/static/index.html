@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ShortUs 대본 품질 판정기</title>
 <style>
-  :root { --line:#e4e4e7; --muted:#71717a; --bg:#fafafa; --hold:#dc2626; --review:#d97706; --pass:#16a34a; }
+  :root { --line:#e4e4e7; --muted:#71717a; --bg:#fafafa; --hold:#dc2626; --caution:#d97706; --pass:#16a34a; }
   * { box-sizing:border-box; }
   body { margin:0; font:15px/1.6 -apple-system, "Pretendard", "Apple SD Gothic Neo", sans-serif; color:#18181b; background:var(--bg); }
   header { padding:16px 24px; border-bottom:1px solid var(--line); background:#fff; }
@@ -31,13 +31,13 @@
   .sec .no { font-family:ui-monospace, monospace; color:var(--muted); width:22px; flex:none; }
   .sec .t { flex:1; }
   .sec .s { color:var(--muted); font-size:12px; flex:none; }
-  .sec.flag-hold { background:#fef2f2; } .sec.flag-review { background:#fffbeb; }
+  .sec.flag-hold { background:#fef2f2; } .sec.flag-caution { background:#fffbeb; }
   button.run { background:#18181b; color:#fff; border:0; border-radius:8px; padding:10px 18px; font:inherit; cursor:pointer; }
   button.run:disabled { opacity:.5; cursor:default; }
   .verdict { display:flex; align-items:center; gap:12px; }
   .badge { font-weight:700; padding:4px 12px; border-radius:999px; color:#fff; font-size:14px; }
-  .badge.hold { background:var(--hold); } .badge.review { background:var(--review); } .badge.pass { background:var(--pass); }
-  .finding { border-left:3px solid var(--review); padding:6px 12px; margin:10px 0; }
+  .badge.hold { background:var(--hold); } .badge.caution { background:var(--caution); } .badge.pass { background:var(--pass); }
+  .finding { border-left:3px solid var(--caution); padding:6px 12px; margin:10px 0; }
   .finding.hold { border-color:var(--hold); }
   .q { font-size:13px; margin:4px 0; }
   .q span { color:var(--muted); display:inline-block; width:40px; }
@@ -54,7 +54,7 @@
 <body>
 <header>
   <h1>ShortUs 대본 품질 판정기</h1>
-  <p>렌더링 전에 대본을 원문과 대조해 판정(통과·검토·보류)하고, 시청 경험을 0~5점으로 진단합니다. 판정은 원문 충실성만으로 정하고, 재미 점수는 판정을 바꾸지 않습니다.</p>
+  <p>렌더링 전에 대본을 원문과 대조해 판정(통과·주의·보류)하고, 시청 경험을 0~5점으로 진단합니다. 보류는 원문 충실성만으로 정합니다. 재미 점수는 영상을 막지 않고, 훅이 약속한 답이 본문에 전혀 없을 때(보상 0점)만 주의로 올립니다.</p>
 </header>
 <main>
   <aside>
@@ -67,7 +67,7 @@
 <script>
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const VERDICT = { pass: "통과", review: "검토", hold: "보류" };
+const VERDICT = { pass: "통과", caution: "주의", hold: "보류" };
 const KIND = { number: "수치의 뜻", subject: "주체·대상", conclusion: "결론" };
 const AXIS = { intake: ["유입", "왜 봐야 하지?"], retention: ["유지", "그래서 다음은?"], reward: ["보상", "보고 나서 얻은 건?"] };
 const SPLIT = { dev: "개발용 (설계 중 본 원문)", eval: "평가용 (설계 중 안 본 원문)", "": "기타" };
@@ -153,7 +153,7 @@ function resultHtml(r) {
   const tok = r.calls.reduce((a, c) => a + c.input_tokens + c.output_tokens + c.thought_tokens, 0);
   return `
     <div class="card"><div class="verdict"><span class="badge ${r.verdict}">${VERDICT[r.verdict]}</span><span>${esc(r.reason)}</span></div>${f}</div>
-    <div class="card"><h3>재미 점수 <span class="muted">(판정에 영향 없음)</span></h3>${scores}</div>
+    <div class="card"><h3>재미 점수 <span class="muted">(보상 0점일 때만 주의)</span></h3>${scores}</div>
     <div class="card"><h3>길이 <span class="muted">(표시만)</span></h3>
       예상 ${r.length.seconds}초 <span class="muted">· 공백 포함 글자 수 ÷ 7, 배속 1.1 기준 · 목표 30~45초</span>
       ${r.length.note ? `<div class="muted">${esc(r.length.note)}</div>` : ""}</div>

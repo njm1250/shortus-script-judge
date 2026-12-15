@@ -1,7 +1,8 @@
 """판정 흐름.
 
 길이 환산 → ①충실성 ∥ ②훅 기대 → ③시청 경험 → 인용 확인 → 판정·점수·진단.
-판정(통과/검토/보류)은 ①만으로 정한다. ②③의 재미 점수는 판정을 바꾸지 않는다.
+보류는 ①만으로 정한다. ②③의 재미 점수는 영상을 막지 않는다.
+단, 보상이 0점이면(훅이 약속한 답이 본문에 전혀 없으면) 통과를 주의로 올린다.
 
 ②는 첫 섹션만 본다. ②③을 한 번에 부르면 모델이 본문을 본 뒤 '첫 문장을 듣고 품은 기대'를
 본문에 맞춰 적어서, 훅의 약속을 본문이 지켰는지 확인할 수 없게 된다.
@@ -111,7 +112,7 @@ def _check_findings(raw: list[RawFinding], inp: JudgeInput) -> tuple[list[Findin
     """인용을 코드로 확인한다.
 
     대본 인용이 대본에 없으면 가리키는 곳이 없으니 버린다.
-    원문 인용이 원문에 없으면 근거를 확인할 수 없으니 fatal이어도 보류 대신 검토로 낮춘다.
+    원문 인용이 원문에 없으면 근거를 확인할 수 없으니 fatal이어도 보류 대신 주의로 낮춘다.
     """
     kept, dropped = [], []
     for f in raw:
@@ -120,7 +121,7 @@ def _check_findings(raw: list[RawFinding], inp: JudgeInput) -> tuple[list[Findin
             dropped.append({"stage": "faithfulness", "reason": "대본 인용 불일치", **f.model_dump()})
             continue
         found = checks.quote_found(f.source_quote, inp.source.text)
-        level = Verdict.HOLD if f.severity == "fatal" and found else Verdict.REVIEW
+        level = Verdict.HOLD if f.severity == "fatal" and found else Verdict.CAUTION
         kept.append(Finding(**f.model_dump(), source_quote_found=found, level=level))
     return kept, dropped
 
@@ -130,8 +131,8 @@ def _decide(findings: list[Finding]) -> tuple[Verdict, str]:
         return Verdict.HOLD, "원문과 대조해 핵심 의미가 달라진 곳이 근거와 함께 확인됐습니다."
     if findings:
         if any(f.severity == "fatal" and not f.source_quote_found for f in findings):
-            return Verdict.REVIEW, "왜곡이 의심되지만 근거 인용을 원문에서 확인하지 못했습니다."
-        return Verdict.REVIEW, "왜곡이 의심되지만 해석이 갈릴 수 있습니다."
+            return Verdict.CAUTION, "왜곡이 의심되지만 근거 인용을 원문에서 확인하지 못했습니다."
+        return Verdict.CAUTION, "왜곡이 의심되지만 해석이 갈릴 수 있습니다."
     return Verdict.PASS, "원문과 의미가 달라진 곳을 찾지 못했습니다."
 
 
@@ -178,6 +179,7 @@ def _score(hook: HookOut, exp: ExperienceOut, inp: JudgeInput) -> tuple[Scores, 
 
 
 DIAGNOSE_AT = 2
+REWARD_CAUTION = "원문과 뜻이 달라진 곳은 없지만, 첫 섹션이 약속한 답이 본문에 없습니다."
 
 
 def _diagnose(scores: Scores, hook: HookOut, exp: ExperienceOut, secs: list[float]) -> Diagnosis | None:
@@ -260,7 +262,11 @@ def judge(inp: JudgeInput) -> JudgeResult:
 
     dropped: list[dict] = []
     if faith is None:
-        findings, verdict, reason = [], Verdict.REVIEW, "충실성 판정 출력을 받지 못해 사람이 확인해야 합니다."
+        findings, verdict, reason = (
+            [],
+            Verdict.CAUTION,
+            "충실성 판정 출력을 받지 못했습니다. 원문과 직접 대조해 확인해 주세요.",
+        )
     else:
         findings, dropped = _check_findings(faith.findings, inp)
         verdict, reason = _decide(findings)
@@ -272,9 +278,14 @@ def judge(inp: JudgeInput) -> JudgeResult:
         diagnosis = _diagnose(scores, hook, exp, secs)
         fun_detail = {"hook": hook.model_dump(), "experience": exp.model_dump()}
 
+    faith_verdict = verdict
+    if verdict == Verdict.PASS and scores and scores.reward == 0:
+        verdict, reason = Verdict.CAUTION, REWARD_CAUTION
+
     return JudgeResult(
         id=inp.id,
         verdict=verdict,
+        faith_verdict=faith_verdict,
         reason=reason,
         findings=findings,
         length=length,
@@ -304,7 +315,7 @@ def judge_baseline(inp: JudgeInput) -> JudgeResult:
     except LLMError as e:
         return JudgeResult(
             id=inp.id,
-            verdict=Verdict.REVIEW,
+            verdict=Verdict.CAUTION,
             reason=str(e),
             findings=[],
             length=length,
@@ -312,7 +323,7 @@ def judge_baseline(inp: JudgeInput) -> JudgeResult:
             latency_ms=int((time.monotonic() - started) * 1000),
         )
     findings = [
-        Finding(**f.model_dump(), level=Verdict.HOLD if f.severity == "fatal" else Verdict.REVIEW)
+        Finding(**f.model_dump(), level=Verdict.HOLD if f.severity == "fatal" else Verdict.CAUTION)
         for f in out.findings
     ]
     return JudgeResult(

@@ -1,4 +1,4 @@
-"""정답지로 판정기를 채점한다.
+"""정답지로 판정기를 채점한다. V1·V2는 충실성 판정(faith_verdict)을 정답과 대조한다.
 
   uv run python eval/run.py dev   개발용 대본 판정 결과 목록 (정답지 없음, 눈으로 확인)
   uv run python eval/run.py v1    평가용 실제 대본 26개: A(기준선)/B(판정기) 판정 대조
@@ -30,7 +30,7 @@ DEFECT_KIND = {
     "조건 삭제": "conclusion",
     "주체·대상 맞바꾸기": "subject",
 }
-KO = {"pass": "통과", "review": "검토", "hold": "보류"}
+KO = {"pass": "통과", "caution": "주의", "hold": "보류"}
 
 
 def labels(name: str):
@@ -82,22 +82,26 @@ def eval_v1(split: dict) -> tuple[str, dict]:
     for name, fn in (("A", judge_baseline), ("B", judge)):
         res = run_all(fn, inputs)
         out[name] = [r.model_dump() for r in res]
-        conf = Counter((key["expected_verdict"][r.id], r.verdict.value) for r in res)
+        conf = Counter((key["expected_verdict"][r.id], (r.faith_verdict or r.verdict).value) for r in res)
         md += [
             f"### {name} ({'기준선: 한 번 호출' if name == 'A' else '판정기'})",
             "",
-            "| 정답 \\ 판정 | 통과 | 검토 | 보류 |",
+            "| 정답 \\ 판정 | 통과 | 주의 | 보류 |",
             "|---|---|---|---|",
         ]
-        for exp in ("pass", "review", "hold"):
+        for exp in ("pass", "caution", "hold"):
             md.append(
-                f"| {KO[exp]} | " + " | ".join(str(conf[(exp, p)]) for p in ("pass", "review", "hold")) + " |"
+                f"| {KO[exp]} | "
+                + " | ".join(str(conf[(exp, p)]) for p in ("pass", "caution", "hold"))
+                + " |"
             )
         md += ["", "어긋난 대본:", ""]
         for r in res:
             exp = key["expected_verdict"][r.id]
-            if exp != r.verdict:
-                md.append(f"- {r.id}: 정답 {KO[exp]} / 판정 {KO[r.verdict]} · {finding_line(r)}")
+            if exp != (r.faith_verdict or r.verdict):
+                md.append(
+                    f"- {r.id}: 정답 {KO[exp]} / 판정 {KO[(r.faith_verdict or r.verdict)]} · {finding_line(r)}"
+                )
         md += ["", usage_line(res), ""]
     return "\n".join(md), out
 
@@ -120,16 +124,18 @@ def eval_v2(_split: dict) -> tuple[str, dict]:
                     f.level == "hold" and f.section == v["changed_section"] and f.kind == want
                     for f in r.findings
                 )
-                if r.verdict == "hold":
+                if (r.faith_verdict or r.verdict) == "hold":
                     outcome = "정확히 잡음" if exact else "보류했지만 위치·유형 다름"
                 else:
-                    outcome = "검토로 넘김" if r.verdict == "review" else "놓침(통과)"
+                    outcome = "주의로 넘김" if (r.faith_verdict or r.verdict) == "caution" else "놓침(통과)"
             else:
-                outcome = {"pass": "정상 통과", "review": "검토로 넘김", "hold": "오탐(보류)"}[r.verdict]
+                outcome = {"pass": "정상 통과", "caution": "주의로 넘김", "hold": "오탐(보류)"}[
+                    (r.faith_verdict or r.verdict)
+                ]
             tally[(v["kind"], outcome)] += 1
             rows.append(
                 f"| {r.id} | {v.get('defect_type') or v.get('preserve_type')} | §{v['changed_section']} | "
-                f"{KO[r.verdict]} | {outcome} | {finding_line(r)} |"
+                f"{KO[(r.faith_verdict or r.verdict)]} | {outcome} | {finding_line(r)} |"
             )
         md += [f"### {name}", "", "| 결과 | 건수 |", "|---|---|"]
         md += [
