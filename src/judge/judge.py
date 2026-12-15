@@ -128,12 +128,12 @@ def _check_findings(raw: list[RawFinding], inp: JudgeInput) -> tuple[list[Findin
 
 def _decide(findings: list[Finding]) -> tuple[Verdict, str]:
     if any(f.level == Verdict.HOLD for f in findings):
-        return Verdict.HOLD, "원문과 대조해 핵심 의미가 달라진 곳이 근거와 함께 확인됐습니다."
+        return Verdict.HOLD, "원문과 뜻이 다릅니다."
     if findings:
         if any(f.severity == "fatal" and not f.source_quote_found for f in findings):
-            return Verdict.CAUTION, "왜곡이 의심되지만 근거 인용을 원문에서 확인하지 못했습니다."
-        return Verdict.CAUTION, "왜곡이 의심되지만 해석이 갈릴 수 있습니다."
-    return Verdict.PASS, "원문과 의미가 달라진 곳을 찾지 못했습니다."
+            return Verdict.CAUTION, "뜻이 다를 수 있습니다. 근거 문장이 원문에 없습니다."
+        return Verdict.CAUTION, "원문과 뜻이 다를 수 있습니다."
+    return Verdict.PASS, "원문과 다른 곳이 없습니다."
 
 
 # --- 재미 점수 ------------------------------------------------------------
@@ -179,7 +179,7 @@ def _score(hook: HookOut, exp: ExperienceOut, inp: JudgeInput) -> tuple[Scores, 
 
 
 DIAGNOSE_AT = 2
-REWARD_CAUTION = "원문과 뜻이 달라진 곳은 없지만, 첫 섹션이 약속한 답이 본문에 없습니다."
+REWARD_CAUTION = "첫 문장이 꺼낸 질문에 답이 없습니다."
 
 
 def _diagnose(scores: Scores, hook: HookOut, exp: ExperienceOut, secs: list[float]) -> Diagnosis | None:
@@ -192,7 +192,7 @@ def _diagnose(scores: Scores, hook: HookOut, exp: ExperienceOut, secs: list[floa
             return Diagnosis(
                 axis="reward",
                 sections=[],
-                message=f"첫 섹션이 만든 기대: {hook.expectation} / 끝까지 듣고도 못 받은 것: {exp.reward.missing}",
+                message=f"답 없음: {exp.reward.missing}",
             )
         if axis == "retention":
             off = sorted(
@@ -201,12 +201,11 @@ def _diagnose(scores: Scores, hook: HookOut, exp: ExperienceOut, secs: list[floa
             )
             if off:
                 lost = sum(secs[i - 1] for i in off)
-                why = next((b.why for b in exp.flow_breaks if b.section in off), "")
                 return Diagnosis(
                     axis="retention",
                     sections=off,
-                    message=f"{', '.join(map(str, off))}번 섹션은 처음 꺼낸 이야기와 연결이 약합니다. "
-                    f"약 {total:.0f}초 중 {lost:.0f}초입니다. {why}".strip(),
+                    message=f"{', '.join(map(str, off))}번 섹션이 첫 문장과 이어지지 않습니다 "
+                    f"({total:.0f}초 중 {lost:.0f}초).",
                 )
             if exp.blockers:
                 b = exp.blockers[0]
@@ -215,9 +214,9 @@ def _diagnose(scores: Scores, hook: HookOut, exp: ExperienceOut, secs: list[floa
                 )
         if axis == "intake":
             if hook.empty_intro:
-                msg = "첫 섹션이 정보 없이 주제만 소개합니다. 볼 이유를 첫 문장에 넣으면 좋습니다."
+                msg = "첫 문장에 볼 이유가 없습니다."
             else:
-                msg = f"첫 섹션에서 계속 볼 이유가 약합니다. {hook.note}"
+                msg = "첫 문장의 볼 이유가 약합니다."
             return Diagnosis(axis="intake", sections=[1], message=msg)
     return None
 
@@ -265,7 +264,7 @@ def judge(inp: JudgeInput) -> JudgeResult:
         findings, verdict, reason = (
             [],
             Verdict.CAUTION,
-            "충실성 판정 출력을 받지 못했습니다. 원문과 직접 대조해 확인해 주세요.",
+            "원문 대조에 실패했습니다.",
         )
     else:
         findings, dropped = _check_findings(faith.findings, inp)

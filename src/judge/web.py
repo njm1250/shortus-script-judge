@@ -72,7 +72,7 @@ def run_judge(req: JudgeRequest) -> JudgeResult:
         if _count["day"] != date.today():
             _count.update(day=date.today(), n=0)
         if _count["n"] >= int(os.environ.get("DAILY_LIMIT", "300")):
-            raise HTTPException(429, "오늘 판정 횟수를 다 썼습니다. 내일 다시 시도해 주세요.")
+            raise HTTPException(429, "오늘 판정 한도를 다 썼습니다.")
         _count["n"] += 1
     result = judge(inp)
     if all(c.ok for c in result.calls):

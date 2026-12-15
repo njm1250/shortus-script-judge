@@ -63,7 +63,7 @@
 <body>
 <header>
   <h1>ShortUs 대본 품질 판정기</h1>
-  <p>렌더링 전에 대본을 원문과 대조해 통과 · 주의 · 보류로 판정합니다.</p>
+  <p>대본을 원문과 대조해 판정합니다.</p>
 </header>
 <main>
   <aside>
@@ -71,7 +71,7 @@
     <p class="hint"><code>{"source": {"title", "body"}, "sections": [{"text"}]}</code></p>
     <div id="list"></div>
   </aside>
-  <section class="view" id="view"><p class="sub">왼쪽에서 대본을 고르거나 JSON 파일을 올리세요.</p></section>
+  <section class="view" id="view"><p class="sub">대본을 고르세요.</p></section>
 </main>
 <script>
 const $ = (s, el = document) => el.querySelector(s);
@@ -83,7 +83,7 @@ const REASON = { clear: ["분명함", 2], weak: ["약함", 1], none: ["없음", 
 const SPEC = { specific: ["구체적", 2], vague: ["막연함", 1], none: ["없음", 0] };
 const FULFILLED = { full: ["전부 받음", 3], mostly: ["대부분 받음", 2], partial: ["일부만 받음", 1], none: ["못 받음", 0] };
 const ROLE = { new_info: "새 정보", explains: "의미 설명", advances: "이야기 진행", aids_understanding: "이해 보조", none: "기여 없음" };
-const CALL = { faithfulness: ["원문 대조", "원문 전체와 대본 전체를 대조합니다."], hook: ["첫 문장 판단", "대본의 첫 섹션만 봅니다."], experience: ["전체 시청 판단", "첫 문장의 기대와 대본 전체를 봅니다. 원문은 주지 않습니다."] };
+const CALL = { faithfulness: ["원문 대조", "원문 + 대본"], hook: ["첫 문장 판단", "첫 섹션"], experience: ["전체 시청 판단", "기대 + 대본"] };
 const byCount = n => n === 0 ? 2 : n === 1 ? 1 : 0;
 let current = null;
 
@@ -113,7 +113,7 @@ $("#file").onchange = async e => {
     const sections = raw.script ? raw.script.sections : raw.sections;
     current = { req: { input: raw }, inp: { id: raw.id || f.name, source: raw.source, sections } };
     render();
-  } catch (err) { $("#view").innerHTML = `<p class="err">JSON 형식이 맞지 않습니다. ${esc(err.message)}</p>`; }
+  } catch (err) { $("#view").innerHTML = `<p class="err">JSON 형식이 맞지 않습니다.</p>`; }
   e.target.value = "";
 };
 
@@ -138,7 +138,7 @@ function render(r) {
 
 async function run() {
   $("#run").disabled = true;
-  $("#status").textContent = "판정 중입니다. 10~20초 걸립니다.";
+  $("#status").textContent = "판정 중 · 10~20초";
   try {
     const res = await fetch("/api/judge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(current.req) });
     const data = await res.json();
@@ -154,26 +154,26 @@ async function run() {
 function verdictCard(r) {
   const findings = r.findings.map(x => `<div class="finding">
       <span class="tag ${x.level === "hold" ? "bad" : "warn"}">${VERDICT[x.level]} 근거</span>
-      <b>${x.section}번 섹션</b> <span class="sub">${KIND[x.kind]}이 원문과 다름</span>
+      <b>${x.section}번 섹션</b> <span class="sub">${KIND[x.kind]}</span>
       <dl class="pair"><dt>대본</dt><dd>${esc(x.script_quote)}</dd><dt>원문</dt><dd>${esc(x.source_quote)}${x.source_quote_found ? "" : ` <span class="tag warn">원문에서 못 찾음</span>`}</dd></dl>
       <div class="sub">${esc(x.explanation)}</div></div>`).join("");
   return `<div class="card"><div class="verdict"><span class="badge ${r.verdict}">${VERDICT[r.verdict]}</span><span>${esc(r.reason)}</span></div>${findings}</div>`;
 }
 
 function ruleText(r) {
-  if (r.verdict === "hold") return "원문과 뜻이 다른 곳이 있고 근거 인용이 원문에 있음 → 보류";
-  if (r.faith_verdict === "caution") return "왜곡이 의심되지만 확정할 근거가 부족함 → 주의";
-  if (r.verdict === "caution") return "원문 대조는 통과, 보상 0점 → 주의";
-  return r.scores ? `원문 대조에서 지적 없음, 보상 ${r.scores.reward}점 → 통과` : "원문 대조에서 지적 없음 → 통과";
+  if (r.verdict === "hold") return "뜻이 다르고 근거 확인됨 → 보류";
+  if (r.faith_verdict === "caution") return "뜻이 다를 수 있음 → 주의";
+  if (r.verdict === "caution") return "보상 0점 → 주의";
+  return "지적 없음 → 통과";
 }
 
 function stepsCard(r) {
   const n = r.findings.length, miss = r.findings.filter(f => !f.source_quote_found).length, drop = r.dropped.length;
-  const quote = n + drop === 0 ? ["확인할 인용 없음", "info"]
-    : [`인용 ${n + drop}건 중 ${n - miss}건 확인` + (miss ? `, ${miss}건은 원문에서 못 찾음` : "") + (drop ? `, ${drop}건은 대본에 없어 제외` : ""), miss || drop ? "warn" : "ok"];
+  const quote = n + drop === 0 ? ["인용 없음", "info"]
+    : [`${n + drop}건 중 ${n - miss}건 확인`, miss || drop ? "warn" : "ok"];
   const code = [
-    ["길이 환산", `예상 ${r.length.seconds}초 (목표 30~45초). 판정에는 쓰지 않습니다.`, r.length.in_range ? ["범위 안", "ok"] : ["범위 밖", "info"]],
-    ["인용 확인", "LLM이 근거로 댄 대본·원문 인용이 실제로 있는지 글자 단위로 대조합니다.", quote],
+    ["길이 환산", `${r.length.seconds}초 (목표 30~45초)`, r.length.in_range ? ["범위 안", "ok"] : ["범위 밖", "info"]],
+    ["인용 확인", "모델이 인용한 문장이 대본과 원문에 있는지 확인", quote],
     ["판정 규칙", ruleText(r), [VERDICT[r.verdict], r.verdict === "pass" ? "ok" : r.verdict === "hold" ? "bad" : "warn"]],
   ];
   const result = c => {
@@ -188,13 +188,13 @@ function stepsCard(r) {
   const row = (name, what, [label, kind]) => `<div class="row step"><b>${name}</b><span class="what">${what}</span><span class="tag ${kind}">${label}</span></div>`;
   return `<div class="card"><h3>판정 과정</h3>
     <h4 style="margin-top:0">코드 검사</h4>${code.map(c => row(...c)).join("")}
-    <h4>LLM 판단 <small>${r.calls[0]?.model || ""} · 전체 ${(r.latency_ms / 1000).toFixed(1)}초 · ${tok.toLocaleString()} 토큰</small></h4>
-    ${calls.map((c, i) => row(`${i + 1}. ${CALL[c.name][0]}`, `${CALL[c.name][1]} ${(c.latency_ms / 1000).toFixed(1)}초`, result(c))).join("")}
+    <h4>LLM 판단 <small>${r.calls[0]?.model || ""} · ${(r.latency_ms / 1000).toFixed(1)}초 · ${tok.toLocaleString()} 토큰</small></h4>
+    ${calls.map((c, i) => row(`${i + 1}. ${CALL[c.name][0]}`, `${CALL[c.name][1]} · ${(c.latency_ms / 1000).toFixed(1)}초`, result(c))).join("")}
   </div>`;
 }
 
 function funCard(r, inp) {
-  if (!r.scores) return `<div class="card"><h3>재미 점수</h3><p class="sub">LLM 호출이 실패해 점수를 계산하지 못했습니다.</p></div>`;
+  if (!r.scores) return `<div class="card"><h3>재미 점수</h3><p class="sub">계산 실패</p></div>`;
   const h = r.fun_detail.hook, e = r.fun_detail.experience;
   const reason = REASON[h.reason], spec = SPEC[h.specificity], ful = FULFILLED[e.reward.fulfilled], conc = SPEC[e.reward.concreteness];
   const idle = e.sections.filter(x => x.contribution === "none").length;
@@ -207,17 +207,18 @@ function funCard(r, inp) {
     ${axis("보상", "보고 나서 얻은 건?", r.scores.reward, [li("기대한 답", ful[0], ful[1], 3), li("답의 구체성", conc[0], conc[1], 2)])}
   </div>`;
   const issues = [...e.flow_breaks.map(b => [b.section, "흐름 끊김", b.quote, b.why]), ...e.blockers.map(b => [b.section, "이해 방해", b.quote, b.why])];
-  return `<div class="card"><h3>재미 점수 <small>영상을 막지 않습니다. 보상이 0점일 때만 주의로 올립니다.</small></h3>
+  return `<div class="card"><h3>재미 점수 <small>보상 0점이면 주의</small></h3>
     ${axes}
     ${r.diagnosis && r.diagnosis.axis !== "reward" ? `<p style="margin:12px 0 0"><span class="tag warn">진단</span> ${esc(r.diagnosis.message)}</p>` : ""}
-    <h4>첫 문장이 만든 기대와 본문이 준 답 <small>보상 점수의 근거</small></h4>
+    <h4>유입 근거</h4>
+    <div>${esc(h.note)}</div>
+    <h4>보상 근거</h4>
     <dl class="pair" style="grid-template-columns:92px 1fr">
       <dt>기대</dt><dd>${esc(h.expectation)}</dd>
       <dt>받은 답</dt><dd>${esc(e.reward.got) || "없음"}</dd>
       <dt>못 받은 답</dt><dd>${esc(e.reward.missing) || "없음"}</dd>
-      <dt>첫 문장 평가</dt><dd class="sub">${esc(h.note)}</dd>
     </dl>
-    <h4>섹션을 지우면 잃는 것 <small>유지 점수의 근거</small></h4>
+    <h4>유지 근거 <small>섹션을 지우면 잃는 것</small></h4>
     ${e.sections.map(x => `<div class="row role"><span class="no">${x.section}</span><span>${esc(inp.sections[x.section - 1]?.text)}</span>
       <span><span class="tag ${x.contribution === "none" ? "warn" : "info"}">${ROLE[x.contribution]}</span></span><span class="sub">${esc(x.lost_if_deleted)}</span></div>`).join("")}
     ${issues.map(([sec, kind, quote, why]) => `<div class="row role"><span class="no">${sec}</span><span>${esc(quote)}</span><span><span class="tag warn">${kind}</span></span><span class="sub">${esc(why)}</span></div>`).join("")}
