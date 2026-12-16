@@ -39,6 +39,28 @@ ShortUs가 원문(뉴스, 블로그, 커뮤니티 글, 제품 소개)으로 만�
 - ③에 원문을 주지 않는 이유: 시청자는 원문을 모릅니다.
 - 판정을 코드로 내리는 이유: 보류는 영상을 막는 결정이므로 근거 인용이 원문에 있는 경우에만 냅니다.
 
+## 실행
+
+Python 3.12 이상과 [uv](https://docs.astral.sh/uv/)가 필요합니다.
+
+```bash
+uv sync
+cp .env.example .env    # GEMINI_API_KEY를 넣고 PAID_API_OK=1로 바꿉니다
+
+uv run --env-file .env python -m judge script.json        # 판정 결과를 JSON으로 출력
+uv run --env-file .env uvicorn judge.web:app --port 8000  # 웹 화면 http://localhost:8000
+uv run pytest -q                                          # 단위 테스트 (LLM 호출 없음)
+```
+
+입력 형식:
+
+```json
+{
+  "source": {"title": "원문 제목", "body": "원문 본문"},
+  "sections": [{"text": "첫 섹션"}, {"text": "둘째 섹션"}]
+}
+```
+
 ## 폴더
 
 ```
